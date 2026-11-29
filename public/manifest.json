@@ -1,0 +1,15 @@
+{
+  "name": "내 단골 주유소 최저가",
+  "short_name": "단골주유소",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f5f7",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933939.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>내 단골 주유소 최저가</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body { margin: 0; background: #f3f5f7; color: #222; padding-bottom: 36px; }
+    header { background: #0f766e; color: #fff; padding: 14px 16px 0; position: sticky; top: 0; z-index: 10; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header-title { font-size: 18px; font-weight: bold; }
+    .refresh-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tabs { display: flex; gap: 4px; }
+    .tab-btn { flex: 1; padding: 10px 4px; border: none; background: transparent; color: rgba(255,255,255,0.75); font-size: 15px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-btn.active { color: #fff; border-bottom-color: #fff; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
+    .search-row { display: flex; gap: 8px; }
+    input { flex: 1; padding: 11px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 15px; background: #fff; }
+    .btn { padding: 11px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-primary { background: #0f766e; color: #fff; }
+    .btn-demo { width: 100%; background: #e6f4f1; color: #0f766e; margin-top: 8px; }
+    .search-list { margin-top: 10px; border-top: 1px solid #eee; max-height: 240px; overflow-y: auto; }
+    .search-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; gap: 8px; }
+    .search-item:last-child { border-bottom: none; }
+    .search-info { font-size: 14px; line-height: 1.35; }
+    .search-addr { font-size: 12px; color: #777; }
+    .btn-add { background: #1a73e8; color: #fff; padding: 7px 11px; border-radius: 6px; border: none; font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    .btn-add.added { background: #ccc; color: #555; cursor: default; }
+    .station-card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 5px solid #cbd5e1; }
+    .station-card.best { border-left-color: #0f766e; background: #f8fffe; }
+    .st-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .st-name { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px; vertical-align: middle; }
+    .badge-best { background: #0f766e; color: #fff; }
+    .badge-brand { background: #eef2f6; color: #334155; }
+    .st-price-box { text-align: right; white-space: nowrap; }
+    .st-price { font-size: 20px; font-weight: 800; color: #0f766e; }
+    .st-diff { font-size: 12px; color: #dc2626; font-weight: 600; margin-top: 2px; }
+    .st-diff.zero { color: #0f766e; }
+    .st-meta { font-size: 12px; color: #666; margin-top: 6px; line-height: 1.45; }
+    .st-actions { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+    .mini-btn { flex: 1; padding: 8px 4px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; color: #333; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
+    .mini-btn.del { flex: 0.5; color: #dc2626; border-color: #fecaca; }
+    .status { text-align: center; color: #666; font-size: 14px; padding: 24px 10px; line-height: 1.5; }
+    .sub-info { font-size: 12px; color: #666; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="header-title">내 단골 주유소 최저가</div>
+      <button class="refresh-btn" onclick="loadFavoritePrices()">새로고침</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchFuel('B027', this)">휘발유</button>
+      <button class="tab-btn" onclick="switchFuel('D047', this)">경유</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 단골 주유소 추가 검색 -->
+    <div class="card">
+      <label>단골 주유소 검색 및 추가 (상호명 입력)</label>
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="예: 해운대, 의령, 센텀..." onkeydown="if(event.key==='Enter') searchStations()" />
+        <button class="btn btn-primary" onclick="searchStations()">검색</button>
+      </div>
+      <button class="btn btn-demo" onclick="loadDemoStations()">샘플 주유소 4곳으로 화면 테스트</button>
+      <div id="searchList" class="search-list" style="display:none;"></div>
+    </div>
+
+    <!-- 단골 주유소 가격 목록 -->
+    <div class="sub-info">
+      <span id="fuelLabel">휘발유 최저가순</span>
+      <span id="updatedTime"></span>
+    </div>
+    <div id="stationList">
+      <div class="status">등록된 단골 주유소가 없습니다.<br/>위에서 주유소 이름을 검색해 추가하세요.</div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(console.error);
+    }
+
+    const STORAGE_KEY = 'my_favorite_gas_stations_v1';
+    const BRAND_MAP = {
+      SKE: 'SK에너지', GSC: 'GS칼텍스', HDO: '현대오일뱅크', SOL: 'S-OIL',
+      RTE: '자영알뜰', RTX: '고속도로알뜰', NHO: '농협알뜰', ETC: '자가상표', E1G: 'E1', SKG: 'SK가스'
+    };
+
+    let currentFuel = 'B027'; // B027: 휘발유, D047: 경유
+    let stationDetails = [];
+    let isDemoMode = false;
+
+    function getFavorites() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveFavorites(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function switchFuel(prodCd, btn) {
+      currentFuel = prodCd;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('fuelLabel').textContent = (prodCd === 'B027' ? '휘발유' : '경유') + ' 최저가순';
+      renderStations();
+    }
+
+    async function searchStations() {
+      const q = document.getElementById('searchInput').value.trim();
+      const listEl = document.getElementById('searchList');
+      if (q.length < 2) {
+        alert('주유소 이름을 2글자 이상 입력하세요.');
+        return;
+      }
+
+      listEl.style.display = 'block';
+      listEl.innerHTML = '<div class="status" style="padding:12px;">오피넷에서 주유소 검색 중...</div>';
+
+      try {
+        const res = await fetch(`/api/gas?action=search&osnm=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        const oils = data?.RESULT?.OIL || [];
+        if (!oils.length) {
+          listEl.innerHTML = '<div class="status" style="padding:12px;">검색 결과가 없습니다.</div>';
+          return;
+        }
+
+        const favIds = getFavorites().map(f => f.id);
+        listEl.innerHTML = oils.slice(0, 20).map(o => {
+          const isAdded = favIds.includes(o.UNI_ID);
+          const brand = BRAND_MAP[o.POLL_DIV_CD] || o.POLL_DIV_CD || '';
+          const addr = o.NEW_ADR || o.VAN_ADR || '';
+          return `
+            <div class="search-item">
+              <div class="search-info">
+                <strong>${o.OS_NM}</strong> <span style="font-size:12px;color:#0f766e;">(${brand})</span>
+                <div class="search-addr">${addr}</div>
+              </div>
+              <button class="btn-add ${isAdded ? 'added' : ''}" ${isAdded ? 'disabled' : ''}
+                onclick="addFavorite('${o.UNI_ID}', '${escapeStr(o.OS_NM)}', this)">
+                ${isAdded ? '등록됨' : '+ 추가'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="status" style="padding:12px;">검색 실패: ${err.message}</div>`;
+      }
+    }
+
+    function escapeStr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+
+    function addFavorite(id, name, btn) {
+      const favs = getFavorites();
+      if (favs.some(f => f.id === id)) return;
+      favs.push({ id, name });
+      saveFavorites(favs);
+
+      btn.textContent = '등록됨';
+      btn.classList.add('added');
+      btn.disabled = true;
+
+      isDemoMode = false;
+      loadFavoritePrices();
+    }
+
+    function removeFavorite(id) {
+      if (isDemoMode) {
+        stationDetails = stationDetails.filter(s => s.UNI_ID !== id);
+        renderStations();
+        return;
+      }
+      const favs = getFavorites().filter(f => f.id !== id);
+      saveFavorites(favs);
+      stationDetails = stationDetails.filter(s => s.UNI_ID !== id);
+      renderStations();
+    }
+
+    async function loadFavoritePrices() {
+      isDemoMode = false;
+      const favs = getFavorites();
+      const listEl = document.getElementById('stationList');
+
+      if (!favs.length) {
+        stationDetails = [];
+        document.getElementById('updatedTime').textContent = '';
+        listEl.innerHTML = '<div class="status">등록된 단골 주유소가 없습니다.<br/>위에서 주유소 이름을 검색해 추가하세요.</div>';
+        return;
+      }
+
+      listEl.innerHTML = `<div class="status">단골 주유소 ${favs.length}곳의 실시간 가격을 불러오는 중...</div>`;
+
+      try {
+        const results = await Promise.all(
+          favs.map(async (f) => {
+            const res = await fetch(`/api/gas?action=detail&id=${encodeURIComponent(f.id)}`);
+            const data = await res.json();
+            return data?.RESULT?.OIL?.[0] || null;
+          })
+        );
+
+        stationDetails = results.filter(Boolean);
+        const now = new Date();
+        document.getElementById('updatedTime').textContent =
+          `조회 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        renderStations();
+      } catch (err) {
+        listEl.innerHTML = `<div class="status">가격 조회 실패: ${err.message}</div>`;
+      }
+    }
+
+    function loadDemoStations() {
+      isDemoMode = true;
+      stationDetails = [
+        {
+          UNI_ID: 'DEMO1', OS_NM: '의령농협 알뜰주유소', POLL_DIV_CD: 'NHO',
+          NEW_ADR: '경남 의령군 의령읍 충익로 12', CAR_WASH_YN: 'Y', CVS_YN: 'N',
+          OIL_PRICE: [
+            { PRODCD: 'B027', PRICE: 1585, TRADE_DT: '20261129', TRADE_TM: '112000' },
+            { PRODCD: 'D047', PRICE: 1435, TRADE_DT: '20261129', TRADE_TM: '112000' }
+          ]
+        },
+        {
+          UNI_ID: 'DEMO2', OS_NM: '센텀셀프주유소', POLL_DIV_CD: 'SOL',
+          NEW_ADR: '부산 해운대구 수영강변대로 45', CAR_WASH_YN: 'Y', CVS_YN: 'Y',
+          OIL_PRICE: [
+            { PRODCD: 'B027', PRICE: 1609, TRADE_DT: '20261129', TRADE_TM: '101500' },
+            { PRODCD: 'D047', PRICE: 1458, TRADE_DT: '20261129', TRADE_TM: '101500' }
+          ]
+        },
+        {
+          UNI_ID: 'DEMO3', OS_NM: '연산교차로주유소', POLL_DIV_CD: 'GSC',
+          NEW_ADR: '부산 연제구 중앙대로 1080', CAR_WASH_YN: 'N', CVS_YN: 'Y',
+          OIL_PRICE: [
+            { PRODCD: 'B027', PRICE: 1625, TRADE_DT: '20261129', TRADE_TM: '093000' },
+            { PRODCD: 'D047', PRICE: 1449, TRADE_DT: '20261129', TRADE_TM: '093000' }
+          ]
+        },
+        {
+          UNI_ID: 'DEMO4', OS_NM: '동래직영주유소', POLL_DIV_CD: 'SKE',
+          NEW_ADR: '부산 동래구 충렬대로 210', CAR_WASH_YN: 'Y', CVS_YN: 'N',
+          OIL_PRICE: [
+            { PRODCD: 'B027', PRICE: 1648, TRADE_DT: '20261129', TRADE_TM: '084000' },
+            { PRODCD: 'D047', PRICE: 1485, TRADE_DT: '20261129', TRADE_TM: '084000' }
+          ]
+        }
+      ];
+      document.getElementById('updatedTime').textContent = '샘플 데이터';
+      renderStations();
+    }
+
+    function formatDateTime(dt, tm) {
+      if (!dt || dt.length < 8) return '';
+      const d = `${dt.slice(4,6)}/${dt.slice(6,8)}`;
+      const t = tm && tm.length >= 4 ? ` ${tm.slice(0,2)}:${tm.slice(2,4)}` : '';
+      return `${d}${t} 기준`;
+    }
+
+    function renderStations() {
+      const listEl = document.getElementById('stationList');
+      if (!stationDetails.length) {
+        listEl.innerHTML = '<div class="status">표시할 주유소가 없습니다.</div>';
+        return;
+      }
+
+      const mapped = stationDetails.map(st => {
+        const prices = Array.isArray(st.OIL_PRICE) ? st.OIL_PRICE : (st.OIL_PRICE ? [st.OIL_PRICE] : []);
+        const target = prices.find(p => p.PRODCD === currentFuel);
+        return {
+          ...st,
+          price: target ? Number(target.PRICE) : null,
+          tradeInfo: target ? formatDateTime(target.TRADE_DT, target.TRADE_TM) : '미취급'
+        };
+      });
+
+      // 가격 있는 곳 우선 + 최저가 오름차순 정렬
+      mapped.sort((a, b) => {
+        if (a.price === null && b.price === null) return 0;
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return a.price - b.price;
+      });
+
+      const minPrice = mapped.find(s => s.price !== null)?.price ?? null;
+
+      listEl.innerHTML = mapped.map((st, idx) => {
+        const isBest = minPrice !== null && st.price === minPrice;
+        const diff = (minPrice !== null && st.price !== null) ? (st.price - minPrice) : null;
+        const brand = BRAND_MAP[st.POLL_DIV_CD] || st.POLL_DIV_CD || '';
+        const addr = st.NEW_ADR || st.VAN_ADR || '';
+        const facilities = [
+          st.CAR_WASH_YN === 'Y' ? '세차장' : '',
+          st.CVS_YN === 'Y' ? '편의점' : ''
+        ].filter(Boolean).join(' · ');
+
+        const mapQuery = encodeURIComponent(`${st.OS_NM} ${addr.split(' ').slice(0, 2).join(' ')}`);
+
+        return `
+          <div class="station-card ${isBest ? 'best' : ''}">
+            <div class="st-top">
+              <div>
+                <div class="st-name">
+                  ${isBest ? '<span class="badge badge-best">최저가</span>' : ''}
+                  <span class="badge badge-brand">${brand}</span>
+                  ${st.OS_NM}
+                </div>
+                <div class="st-meta">
+                  ${addr}<br/>
+                  ${st.tradeInfo}${facilities ? ' · ' + facilities : ''}
+                </div>
+              </div>
+              <div class="st-price-box">
+                <div class="st-price">${st.price !== null ? st.price.toLocaleString() + '원' : '-'}</div>
+                <div class="st-diff ${diff === 0 ? 'zero' : ''}">
+                  ${diff === null ? '가격없음' : (diff === 0 ? '가장 저렴함' : `+${diff.toLocaleString()}원/L`)}
+                </div>
+              </div>
+            </div>
+            <div class="st-actions">
+              <a class="mini-btn" href="https://map.naver.com/p/search/${mapQuery}" target="_blank">네이버지도</a>
+              <a class="mini-btn" href="https://map.kakao.com/link/search/${mapQuery}" target="_blank">카카오맵</a>
+              <button class="mini-btn del" onclick="removeFavorite('${st.UNI_ID}')">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    loadFavoritePrices();
+  </script>
+</body>
+</html>
