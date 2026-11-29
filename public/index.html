@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f766e" />
   <link rel="manifest" href="/manifest.json" />
-  <title>박은경 단골 주유소 최저가</title>
+  <title>내 단골 주유소 최저가</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
     body { margin: 0; background: #f3f5f7; color: #222; padding-bottom: 36px; }
@@ -23,7 +23,6 @@
     input { flex: 1; padding: 11px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 15px; background: #fff; }
     .btn { padding: 11px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
     .btn-primary { background: #0f766e; color: #fff; }
-    .btn-demo { width: 100%; background: #e6f4f1; color: #0f766e; margin-top: 8px; }
     .search-list { margin-top: 10px; border-top: 1px solid #eee; max-height: 240px; overflow-y: auto; }
     .search-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; gap: 8px; }
     .search-item:last-child { border-bottom: none; }
@@ -53,8 +52,8 @@
 <body>
   <header>
     <div class="header-top">
-      <div class="header-title">박은경 단골 주유소 최저가</div>
-      <button class="refresh-btn" onclick="loadFavoritePrices()">새로고침</button>
+      <div class="header-title">내 단골 주유소 최저가</div>
+      <button class="refresh-btn" onclick="handleRefresh()">새로고침</button>
     </div>
     <div class="tabs">
       <button class="tab-btn active" onclick="switchFuel('B027', this)">휘발유</button>
@@ -70,7 +69,6 @@
         <input type="text" id="searchInput" placeholder="예: 해운대, 의령, 센텀..." onkeydown="if(event.key==='Enter') searchStations()" />
         <button class="btn btn-primary" onclick="searchStations()">검색</button>
       </div>
-      <button class="btn btn-demo" onclick="loadDemoStations()">샘플 주유소 4곳으로 화면 테스트</button>
       <div id="searchList" class="search-list" style="display:none;"></div>
     </div>
 
@@ -97,7 +95,6 @@
 
     let currentFuel = 'B027'; // B027: 휘발유, D047: 경유
     let stationDetails = [];
-    let isDemoMode = false;
 
     function getFavorites() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
@@ -106,6 +103,18 @@
 
     function saveFavorites(list) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function clearSearchArea() {
+      document.getElementById('searchInput').value = '';
+      const listEl = document.getElementById('searchList');
+      listEl.innerHTML = '';
+      listEl.style.display = 'none';
+    }
+
+    function handleRefresh() {
+      clearSearchArea();
+      loadFavoritePrices();
     }
 
     function switchFuel(prodCd, btn) {
@@ -175,16 +184,10 @@
       btn.classList.add('added');
       btn.disabled = true;
 
-      isDemoMode = false;
       loadFavoritePrices();
     }
 
     function removeFavorite(id) {
-      if (isDemoMode) {
-        stationDetails = stationDetails.filter(s => s.UNI_ID !== id);
-        renderStations();
-        return;
-      }
       const favs = getFavorites().filter(f => f.id !== id);
       saveFavorites(favs);
       stationDetails = stationDetails.filter(s => s.UNI_ID !== id);
@@ -192,7 +195,6 @@
     }
 
     async function loadFavoritePrices() {
-      isDemoMode = false;
       const favs = getFavorites();
       const listEl = document.getElementById('stationList');
 
@@ -224,46 +226,6 @@
       }
     }
 
-    function loadDemoStations() {
-      isDemoMode = true;
-      stationDetails = [
-        {
-          UNI_ID: 'DEMO1', OS_NM: '의령농협 알뜰주유소', POLL_DIV_CD: 'NHO',
-          NEW_ADR: '경남 의령군 의령읍 충익로 12', CAR_WASH_YN: 'Y', CVS_YN: 'N',
-          OIL_PRICE: [
-            { PRODCD: 'B027', PRICE: 1585, TRADE_DT: '20261129', TRADE_TM: '112000' },
-            { PRODCD: 'D047', PRICE: 1435, TRADE_DT: '20261129', TRADE_TM: '112000' }
-          ]
-        },
-        {
-          UNI_ID: 'DEMO2', OS_NM: '센텀셀프주유소', POLL_DIV_CD: 'SOL',
-          NEW_ADR: '부산 해운대구 수영강변대로 45', CAR_WASH_YN: 'Y', CVS_YN: 'Y',
-          OIL_PRICE: [
-            { PRODCD: 'B027', PRICE: 1609, TRADE_DT: '20261129', TRADE_TM: '101500' },
-            { PRODCD: 'D047', PRICE: 1458, TRADE_DT: '20261129', TRADE_TM: '101500' }
-          ]
-        },
-        {
-          UNI_ID: 'DEMO3', OS_NM: '연산교차로주유소', POLL_DIV_CD: 'GSC',
-          NEW_ADR: '부산 연제구 중앙대로 1080', CAR_WASH_YN: 'N', CVS_YN: 'Y',
-          OIL_PRICE: [
-            { PRODCD: 'B027', PRICE: 1625, TRADE_DT: '20261129', TRADE_TM: '093000' },
-            { PRODCD: 'D047', PRICE: 1449, TRADE_DT: '20261129', TRADE_TM: '093000' }
-          ]
-        },
-        {
-          UNI_ID: 'DEMO4', OS_NM: '동래직영주유소', POLL_DIV_CD: 'SKE',
-          NEW_ADR: '부산 동래구 충렬대로 210', CAR_WASH_YN: 'Y', CVS_YN: 'N',
-          OIL_PRICE: [
-            { PRODCD: 'B027', PRICE: 1648, TRADE_DT: '20261129', TRADE_TM: '084000' },
-            { PRODCD: 'D047', PRICE: 1485, TRADE_DT: '20261129', TRADE_TM: '084000' }
-          ]
-        }
-      ];
-      document.getElementById('updatedTime').textContent = '샘플 데이터';
-      renderStations();
-    }
-
     function formatDateTime(dt, tm) {
       if (!dt || dt.length < 8) return '';
       const d = `${dt.slice(4,6)}/${dt.slice(6,8)}`;
@@ -288,7 +250,6 @@
         };
       });
 
-      // 가격 있는 곳 우선 + 최저가 오름차순 정렬
       mapped.sort((a, b) => {
         if (a.price === null && b.price === null) return 0;
         if (a.price === null) return 1;
@@ -298,7 +259,7 @@
 
       const minPrice = mapped.find(s => s.price !== null)?.price ?? null;
 
-      listEl.innerHTML = mapped.map((st, idx) => {
+      listEl.innerHTML = mapped.map((st) => {
         const isBest = minPrice !== null && st.price === minPrice;
         const diff = (minPrice !== null && st.price !== null) ? (st.price - minPrice) : null;
         const brand = BRAND_MAP[st.POLL_DIV_CD] || st.POLL_DIV_CD || '';
